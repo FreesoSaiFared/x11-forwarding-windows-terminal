@@ -1,0 +1,71 @@
+# X11 Forwarding Configuration for SSH
+# Add this to your ~/.bashrc file for automatic DISPLAY configuration
+
+# Source the auto-display script if it exists
+if [ -f "$HOME/x11-auto-display.sh" ]; then
+    source "$HOME/x11-auto-display.sh"
+fi
+
+# X11 Helper Functions
+x11-test() {
+    if [ -f "$HOME/x11-connection-test.sh" ]; then
+        bash "$HOME/x11-connection-test.sh"
+    else
+        echo "❌ x11-connection-test.sh not found in $HOME"
+        echo "Download it from the repository or run manually:"
+        echo "export DISPLAY=\$(echo \$SSH_CONNECTION | awk '{print \$1}'):10.0"
+        echo "xclock"
+    fi
+}
+
+x11-info() {
+    echo "🖥️  X11 Information:"
+    echo "   DISPLAY: ${DISPLAY:-not set}"
+    echo "   XAUTHORITY: ${XAUTHORITY:-$HOME/.Xauthority}"
+    echo "   SSH_CONNECTION: ${SSH_CONNECTION:-not set}"
+
+    if [ -n "$SSH_CONNECTION" ]; then
+        CLIENT_IP=$(echo "$SSH_CONNECTION" | awk '{print $1}')
+        echo "   Client IP: $CLIENT_IP"
+        echo "   Suggested DISPLAY: $CLIENT_IP:10.0"
+    fi
+
+    # Test X11 connectivity
+    if [ -n "$DISPLAY" ]; then
+        if timeout 2 xdpyinfo -display "$DISPLAY" >/dev/null 2>&1; then
+            echo "   ✅ X11 connection: Working"
+        else
+            echo "   ❌ X11 connection: Failed"
+        fi
+    else
+        echo "   ⚠️  DISPLAY not set"
+    fi
+}
+
+set_x11_display() {
+    if [ -f "$HOME/x11-auto-display.sh" ]; then
+        # Use the comprehensive script if available
+        bash "$HOME/x11-auto-display.sh"
+    else
+        # Fallback manual configuration
+        if [ -n "$SSH_CONNECTION" ]; then
+            CLIENT_IP=$(echo "$SSH_CONNECTION" | awk '{print $1}')
+            export DISPLAY="$CLIENT_IP:10.0"
+            echo "✓ DISPLAY set to: $DISPLAY"
+            echo "Make sure VcXsrv is running on Windows with display :10"
+        else
+            echo "❌ Not in SSH session. Cannot auto-detect IP."
+            echo "Set DISPLAY manually: export DISPLAY=your_ip:10.0"
+        fi
+    fi
+}
+
+# Auto-configure X11 display on SSH login
+if [ -n "$SSH_CONNECTION" ] && [ -z "$DISPLAY" ]; then
+    echo "🔧 Configuring X11 forwarding..."
+    set_x11_display
+fi
+
+# Quick X11 test alias
+alias x11clock='if [ -n "$DISPLAY" ]; then xclock & else echo "DISPLAY not set. Run: set_x11_display"; fi'
+alias x11eyes='if [ -n "$DISPLAY" ]; then xeyes & else echo "DISPLAY not set. Run: set_x11_display"; fi'

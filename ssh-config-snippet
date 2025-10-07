@@ -1,0 +1,19 @@
+# X11 Forwarding SSH Configuration
+# Add this to your ~/.ssh/config file
+
+Host *
+    ControlMaster auto
+    ControlPath ~/.ssh/sockets/%r@%h-%p
+    ControlPersist 600
+    ForwardX11 yes
+    ForwardX11Trusted yes
+    ForwardX11Timeout 596h
+    RemoteForward localhost:6000 localhost:6000
+    SendEnv DISPLAY
+
+# Per-host example (uncomment and modify as needed):
+# Host ubuntu-server
+#     HostName your-server-ip
+#     User your-username
+#     ForwardX11 yes
+#     SetEnv DISPLAY windows_ip:10.0
